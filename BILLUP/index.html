@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Split-the-Bill Calculator | Settle Up Easily</title>
+    <meta name="description" content="Split any restaurant bill unevenly with tax and tip, then settle up with the fewest transfers. Free, no sign‑up.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200..900&family=Syne:wght@400..800&family=Space+Grotesk:wght@300..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Animated background particles -->
+    <canvas id="particles-canvas" aria-hidden="true"></canvas>
+
+    <!-- Notification toast -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="app-wrapper" id="appWrapper">
+        <header class="app-header">
+            <span class="logo-icon" aria-hidden="true">🧾</span>
+            <h1>Smart Split</h1>
+            <p class="subtitle">Uneven splits · Tax & Tip · Settle Up</p>
+        </header>
+
+        <!-- Progress indicator -->
+        <nav class="progress-steps" id="progressSteps" aria-label="Progress">
+            <button class="progress-step active" data-step="1"><span class="step-num">1</span> People</button>
+            <button class="progress-step" data-step="2"><span class="step-num">2</span> Items</button>
+            <button class="progress-step" data-step="3"><span class="step-num">3</span> Tax & Tip</button>
+            <button class="progress-step" data-step="4"><span class="step-num">4</span> Results</button>
+            <button class="progress-step" data-step="5"><span class="step-num">5</span> Settle Up</button>
+        </nav>
+
+        <!-- STEP 1: People -->
+        <section class="glass-card" id="step1Card" aria-labelledby="step1Heading">
+            <h2 id="step1Heading">👥 Who's Splitting?</h2>
+            <p class="section-desc">Add everyone who shared the bill.</p>
+            <div class="input-row">
+                <input type="text" id="personNameInput" placeholder="Enter name…" maxlength="30" autocomplete="off">
+                <button class="btn btn-primary" id="addPersonBtn" aria-label="Add person">+ Add</button>
+            </div>
+            <div class="people-row" id="peopleContainer" aria-live="polite">
+                <div class="empty-state" id="noPeopleMsg"><span class="emoji">🙋</span>Add at least 2 people</div>
+            </div>
+            <div class="action-row end">
+                <button class="btn btn-outline btn-sm" id="goToStep2" disabled>Next: Items →</button>
+            </div>
+        </section>
+
+        <!-- STEP 2: Items -->
+        <section class="glass-card" id="step2Card" style="display:none;" aria-labelledby="step2Heading">
+            <h2 id="step2Heading">🍕 Bill Items</h2>
+            <p class="section-desc">Add each item and tap who shared it. Unselected = split equally.</p>
+            <div class="preset-row" id="presetRow">
+                <span class="preset-chip" data-name="🍕 Pizza" data-price="450">🍕 Pizza ₹450</span>
+                <span class="preset-chip" data-name="🍺 Drinks" data-price="300">🍺 Drinks ₹300</span>
+                <span class="preset-chip" data-name="🥗 Salad" data-price="250">🥗 Salad ₹250</span>
+                <span class="preset-chip" data-name="🍰 Dessert" data-price="200">🍰 Dessert ₹200</span>
+                <span class="preset-chip" data-name="🍟 Fries" data-price="180">🍟 Fries ₹180</span>
+                <span class="preset-chip" data-name="☕ Coffee" data-price="150">☕ Coffee ₹150</span>
+            </div>
+            <div id="itemsContainer" aria-live="polite">
+                <div class="empty-state" id="noItemsMsg"><span class="emoji">📋</span>No items yet</div>
+            </div>
+            <div class="input-row">
+                <input type="text" id="itemNameInput" placeholder="Item name" autocomplete="off">
+                <input type="number" id="itemPriceInput" placeholder="Price ₹" min="1" step="0.01" class="price-input">
+                <button class="btn btn-primary btn-sm" id="addItemBtn">+ Add</button>
+            </div>
+            <div class="action-row space-between">
+                <button class="btn btn-outline btn-sm" id="backToStep1">← Back</button>
+                <button class="btn btn-outline btn-sm" id="goToStep3">Next: Tax & Tip →</button>
+            </div>
+        </section>
+
+        <!-- STEP 3: Tax & Tip -->
+        <section class="glass-card" id="step3Card" style="display:none;" aria-labelledby="step3Heading">
+            <h2 id="step3Heading"> Tax & Tip</h2>
+            <p class="section-desc">Set percentages, distributed proportionally.</p>
+            <div class="tax-tip-row">
+                <label>Tax %</label>
+                <input type="number" id="taxPercent" value="5" min="0" max="50" step="0.1">
+                <label>Tip %</label>
+                <input type="number" id="tipPercent" value="10" min="0" max="100" step="0.1">
+            </div>
+            <p class="subtotal"><span>Subtotal:</span> <strong id="subtotalDisplay">₹0.00</strong></p>
+            <div class="action-row space-between">
+                <button class="btn btn-outline btn-sm" id="backToStep2">← Back</button>
+                <button class="btn btn-primary" id="calculateBtn">Calculate Split</button>
+            </div>
+        </section>
+
+        <!-- STEP 4: Results -->
+        <section class="glass-card" id="step4Card" style="display:none;" aria-labelledby="step4Heading">
+            <h2 id="step4Heading"> Each Person Owes</h2>
+            <p class="section-desc">Breakdown based on shared items.</p>
+            <div id="resultsContainer" aria-live="polite"></div>
+            <p class="total-bill">Total Bill: <span id="totalBillDisplay">₹0.00</span></p>
+            <div class="action-row space-between">
+                <button class="btn btn-outline btn-sm" id="backToStep3">← Back</button>
+                <button class="btn btn-accent btn-sm" id="goToStep5">Settle Up →</button>
+            </div>
+        </section>
+
+        <!-- STEP 5: Settle Up -->
+        <section class="glass-card" id="step5Card" style="display:none;" aria-labelledby="step5Heading">
+            <h2 id="step5Heading"> Settle Up — Minimum Transfers</h2>
+            <p class="section-desc">Select who paid the restaurant to see who owes whom.</p>
+            <div class="paid-by-select" id="paidByContainer" role="radiogroup" aria-label="Who paid?"></div>
+            <div id="settleUpContainer" aria-live="polite"></div>
+            <button class="btn btn-success btn-sm" id="copySummaryBtn" style="display:none;">📋 Copy for WhatsApp</button>
+            <div class="action-row space-between">
+                <button class="btn btn-outline btn-sm" id="backToStep4">← Back</button>
+                <button class="btn btn-outline btn-sm" id="resetAllBtn">🔄 Start Over</button>
+            </div>
+        </section>
+
+        <footer class="app-footer">
+            <a href="https://digitalheroesco.com" target="_blank" rel="noopener" class="btn-dh" aria-label="Built for Digital Heroes">
+                 Built for Digital Heroes
+            </a>
+            <div class="footer-info">
+                <strong>Pallaki Jaasmitha</strong><br>
+                📧 <strong>jaasmithapallaki8@gmail.com</strong>
+            </div>
+            <p class="footer-note">Smart Split-the-Bill Calculator · Free & Open Source</p>
+        </footer>
+    </div>
+
+    <script src="script.js" defer></script>
+</body>
+</html>
